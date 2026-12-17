@@ -22,6 +22,7 @@ export interface IProject {
     name: string;
     roles: string[];
     url?: string | null;
+    website?: string;
     media: string;
     accent: IAccent;
     mediaSizes: IMediaSizes;
@@ -97,9 +98,21 @@ export default function ProjectList({optimizedImages}: ProjectListProps) {
         };
     }, [emblaApi]);
 
-    const scrollPrev = () => emblaApi?.scrollPrev();
-    const scrollNext = () => emblaApi?.scrollNext();
-    const scrollTo = (index: number) => emblaApi?.scrollTo(index);
+    // Manual navigation restarts the autoplay countdown, so the chosen slide
+    // gets the full delay. reset() is a no-op while autoplay is paused.
+    const resetAutoplay = () => emblaApi?.plugins().autoplay?.reset();
+    const scrollPrev = () => {
+        emblaApi?.scrollPrev();
+        resetAutoplay();
+    };
+    const scrollNext = () => {
+        emblaApi?.scrollNext();
+        resetAutoplay();
+    };
+    const scrollTo = (index: number) => {
+        emblaApi?.scrollTo(index);
+        resetAutoplay();
+    };
 
     // Independent of selectedIndex, so slide changes (including autoplay
     // ticks) don't re-diff all 5 cards just to move the active dot.
@@ -111,7 +124,7 @@ export default function ProjectList({optimizedImages}: ProjectListProps) {
                 : {};
 
         return (
-                <li key={project.id} class='shrink-0 grow-0 basis-full md:basis-[98%] md:pr-6'>
+                <li key={project.id} class='relative shrink-0 grow-0 basis-full md:basis-[98%] md:pr-6'>
                     <Wrapper
                             {...wrapperProps}
                             // @ts-ignore
@@ -144,6 +157,17 @@ export default function ProjectList({optimizedImages}: ProjectListProps) {
                                 height={optimizedImages[index].attributes.height}
                         />
                     </Wrapper>
+                    {/* A sibling of the card, since links cannot be nested. */}
+                    {project.website && (
+                            <a
+                                    href={project.website}
+                                    target='_blank'
+                                    rel='noopener noreferrer'
+                                    class='absolute top-3 right-3 md:top-6 md:right-12 px-3 py-1 md:px-4 md:py-1.5 rounded-full border border-gray-400 dark:border-gray-600 text-xs md:text-sm text-black dark:text-white hover:bg-white/50 dark:hover:bg-black/30 transition-colors'
+                            >
+                                {new URL(project.website).hostname} ↗
+                            </a>
+                    )}
                 </li>
         );
     }), [optimizedImages]);
